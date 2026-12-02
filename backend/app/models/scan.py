@@ -18,4 +18,6 @@ class ScanSession(Base):
     image_path: Mapped[str | None] = mapped_column(String(255))
     corrected_material: Mapped[str | None] = mapped_column(ForeignKey("materials.code"))
     note: Mapped[str | None] = mapped_column(String(200))
+    # None = chưa sửa nhãn; "pending" = chờ admin duyệt; "approved" = đã duyệt; "rejected" = không được duyệt
+    review_status: Mapped[str | None] = mapped_column(String(20))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow) 
