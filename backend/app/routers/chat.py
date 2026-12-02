@@ -18,7 +18,8 @@ from app.services.rag import search
 
 router = APIRouter(prefix="/chat", tags=["F3 - Chatbot"])
 
-MIN_SCORE = 0.5  # từ thử nghiệm bge-m3: câu không có trong tài liệu < 0.47, câu đúng >= 0.54
+# Ngưỡng đo thực nghiệm với gemini-embedding-001: câu hợp lệ >= 0.639, câu ngoài phạm vi <= 0.612.
+MIN_SCORE = 0.62
 NO_ANSWER = "Hệ thống chưa có hướng dẫn cho loại rác này. Bạn hãy chụp ảnh để hệ thống nhận diện."
 
 
@@ -34,7 +35,7 @@ def chat(
 ):
     try:
         hits = [h for h in search(body.message) if h["score"] >= MIN_SCORE]
-    except Exception:  # Ollama chưa chạy hoặc thiếu mô hình embedding
+    except Exception:  # Lỗi kết nối Gemini API hoặc thiếu GEMINI_API_KEY
         raise HTTPException(503, "Chatbot tạm thời không hoạt động")
 
     user_id = user.id if user else None
