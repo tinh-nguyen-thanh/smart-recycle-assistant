@@ -52,6 +52,10 @@ nav.main-nav a.btn-login{background:var(--sun);color:var(--ink);padding:6px 16px
 .btn-detail{color:var(--deep);font-size:18px;text-decoration:none;padding:8px}
 .card .ph{width:70px;height:70px;border-radius:12px;background:#e2ebe5;display:grid;place-items:center;color:var(--muted);font-size:22px;flex-shrink:0}
 .tag-fix{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;background:#fff6d6;color:#5e4b00;border:1px solid #ecd36a}
+.tag-st{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;border:1px solid}
+.st-pending{background:#e4eefb;color:#173f7a;border-color:#b9d0f0}
+.st-approved{background:#e3f3e7;color:#1d5c32;border-color:#a8d5b5}
+.st-rejected{background:#fde6e2;color:#7a1f12;border-color:#efb3a9}
 .list-note{font-size:13.5px;color:var(--muted);margin-top:4px}
 .list-note[hidden]{display:none}
 .title-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
@@ -437,7 +441,8 @@ function buildTabs(){
     filterCategory(btn.dataset.group,btn);
   });
 }
-
+const ST_LABEL={pending:"Chờ admin duyệt",approved:"Đã duyệt",rejected:"Không được duyệt"};
+const statusTag=r=>{const s=ST_LABEL[r.review_status]?r.review_status:"pending";return `<span class="tag-st st-${s}">${ST_LABEL[s]}</span>`};
 function cardHTML(r,sample){
   const key=normLabel(r.label),c=CLASSES[key],g=GROUPS[c.g];
   const pct=Math.round(Math.max(0,Math.min(1,Number(r.confidence)||0))*100);
@@ -450,7 +455,7 @@ function cardHTML(r,sample){
       <div class="card-info">
         <h3>${esc(c.name)}</h3>
         <p><i class="fa-regular fa-clock"></i> ${when}</p>
-        <span class="badge" style="background:${g.color}">${esc(g.name)} (${pct}%)</span>${r.corrected?'<span class="tag-fix">Đã sửa nhãn</span>':""}
+        <span class="badge" style="background:${g.color}">${esc(g.name)} (${pct}%)</span>${r.corrected?'<span class="tag-fix">Đã sửa nhãn</span>'+statusTag(r):""}
       </div>
       <a href="${link}" class="btn-detail" aria-label="Xem chi tiết"><i class="fa-solid fa-chevron-right"></i></a>
     </div>`;

@@ -49,11 +49,14 @@ def apply_feedback(scan, label: str, note: str | None) -> dict:
         note = None
     if HAS_NOTE:
         scan.note = note
+    # Sửa nhãn mới (hoặc đổi sang nhãn khác) thì phải chờ duyệt lại; bỏ sửa thì xóa trạng thái
+    scan.review_status = "pending" if corrected else None
     result = {
         "id": scan.id,
         "original": scan.material_code,
         "label": label,
         "corrected": corrected,
+        "review_status": scan.review_status,
     }
     if note:
         result["note"] = note

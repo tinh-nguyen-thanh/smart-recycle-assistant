@@ -240,7 +240,7 @@ nav.main-nav a.btn-login{background:var(--sun);color:var(--ink);padding:6px 16px
         <div class="alert warn" id="aLow" hidden><i class="fa-solid fa-triangle-exclamation"></i><div><b>AI chưa chắc chắn.</b> Hãy chụp lại gần hơn, đủ sáng hơn, hoặc chọn đúng loại rác bên dưới.</div></div>
         <div class="alert danger" id="aHaz" hidden><i class="fa-solid fa-skull-crossbones"></i><div id="aHazText"><b>Rác nguy hại.</b> Không bỏ chung rác sinh hoạt. Hãy mang đến điểm thu gom chuyên dụng.</div></div>
         <div class="alert info" id="aDemo" hidden><i class="fa-solid fa-circle-info"></i><div>Chưa kết nối backend nên đây là kết quả mẫu để minh họa giao diện.</div></div>
-        <div class="alert info" id="aFixed" hidden><i class="fa-solid fa-circle-check"></i><div>Bạn đã chỉnh lại loại rác. Kết quả đã được cập nhật vào lịch sử.<span id="rNote" hidden></span></div></div>
+        <div class="alert info" id="aFixed" hidden><i class="fa-solid fa-circle-check"></i><div>Bạn đã chỉnh lại loại rác. Kết quả đã được cập nhật vào lịch sử.<span id="rNote" hidden></span><br><b id="rStatus"></b></div></div>
 
         <div class="steps">
           <div class="info"><div class="ic"><i class="fa-solid fa-broom"></i></div><div><h3>Cách xử lý</h3><p id="rHow">--</p><ol class="glist" id="rSteps"></ol></div></div>
@@ -252,6 +252,7 @@ nav.main-nav a.btn-login{background:var(--sun);color:var(--ink);padding:6px 16px
           <summary><i class="fa-solid fa-pen"></i> Kết quả sai? Chọn lại loại rác</summary>
           <p class="fix-hint" id="fixHint">Chọn loại đúng với món rác của bạn. Bạn sẽ được hỏi xác nhận trước khi lịch sử được cập nhật.</p>
           <p class="fix-login" id="fixLogin" hidden><i class="fa-solid fa-lock"></i> Bạn cần <a href="login.html">đăng nhập</a> để sửa kết quả. Nhãn sửa được dùng để cải thiện AI, nên chỉ nhận từ tài khoản đã đăng nhập và chỉ cho lượt quét của chính bạn.</p>
+          <div class="alert danger" id="fixError" hidden role="alert"></div>
           <div class="choices" id="choices"></div>
           <div class="confirm" id="confirm" hidden role="alertdialog" aria-live="assertive">
             <div id="confirmText"></div>
@@ -429,6 +430,8 @@ function render(animate){
   $("aFixed").hidden=!rec.corrected;
   $("rNote").hidden=!(rec.corrected&&rec.note);
   $("rNote").textContent=rec.note?' Ghi chú của bạn: "'+rec.note+'"':"";
+    const ST={pending:"Đang chờ admin duyệt. Nhãn của bạn chỉ được dùng để huấn luyện AI sau khi được duyệt.",approved:"Admin đã duyệt nhãn của bạn. Cảm ơn bạn đã đóng góp!",rejected:"Admin không duyệt nhãn này, nên nhãn sẽ không dùng để huấn luyện AI."};
+  $("rStatus").textContent=(rec.corrected&&ST[rec.review_status])||"";
   $("btnMap").hidden=c.g!=="nguy_hai";
   if(conf<LOW_CONF&&!rec.corrected)$("fix").open=true;
 
@@ -470,6 +473,7 @@ let pending=null;
 function askChange(k){
   if(k===rec.label){cancelChange();return}
   pending=k;
+  hideFixError();
   $("confirmText").innerHTML=`Đổi kết quả từ <b>${CLASSES[rec.label].name}</b> sang <b>${CLASSES[k].name}</b>? Lịch sử quét sẽ được cập nhật.`;
   $("confirm").hidden=false;
   document.querySelectorAll(".choice").forEach(b=>b.classList.toggle("pending",b.dataset.k===k));
@@ -491,46 +495,62 @@ function setupFixAccess(){
   if(locked)cancelChange();
 }
 
-/* Gửi nhãn đã sửa lên backend (POST /feedback, xem docs/api.md). Trả về {ok, msg} */
+/* Khung báo lỗi cố định trong mục "Kết quả sai?" */
+function showFixError(msg,login){
+  const e=$("fixError");
+  e.innerHTML='<i class="fa-solid fa-circle-exclamation"></i><div></div>';
+  e.lastChild.textContent=msg;
+  if(login){const a=document.createElement("a");a.href="login.html";a.textContent=" Đăng nhập lại";a.style.fontWeight="800";e.lastChild.appendChild(a)}
+  e.hidden=false;$("fix").open=true;
+}
+function hideFixError(){$("fixError").hidden=true}
+
+/* Gửi nhãn đã sửa lên backend (POST /feedback). Trả về {ok, msg, login, status} */
 async function sendFeedback(label,note){
+  let r;
   try{
-    const r=await fetch(API_BASE+"/feedback",{method:"POST",headers:authHeaders({"Content-Type":"application/json"}),
+    r=await fetch(API_BASE+"/feedback",{method:"POST",headers:authHeaders({"Content-Type":"application/json"}),
       body:JSON.stringify({id:Number(rec.id),label,note:note||null})});
-    if(r.ok)return {ok:true};
-    if(r.status===401||r.status===403){
-      try{localStorage.removeItem("sr_token");localStorage.removeItem("sr_user")}catch(_){}
-      setupFixAccess();
-      return {ok:false,msg:"Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để sửa kết quả."};
-    }
-    if(r.status===404)return {ok:false,msg:"Chỉ sửa được lượt quét của chính bạn. Lượt quét lúc chưa đăng nhập không sửa được."};
-    if(r.status===400)return {ok:false,msg:"Máy chủ chưa nhận loại rác này. Hãy chọn loại khác."};
-    throw new Error("HTTP "+r.status);
   }catch(err){
     console.warn("Không gửi được /feedback:",err);
-    return {ok:false,msg:"Chưa gửi được lên máy chủ. Hãy thử lại."};
+    return {ok:false,msg:"Không kết nối được máy chủ (cổng 8000). Hãy bật backend rồi thử lại."};
   }
+  if(r.ok){
+    let d={};try{d=await r.json()}catch(_){}
+    return {ok:true,status:d.review_status||"pending"};
+  }
+  if(r.status===401||r.status===403){
+    try{localStorage.removeItem("sr_token");localStorage.removeItem("sr_user")}catch(_){}
+    setupFixAccess();
+    return {ok:false,login:true,msg:"Lỗi "+r.status+": bạn chưa đăng nhập hoặc phiên đăng nhập đã hết hạn."};
+  }
+  if(r.status===404)return {ok:false,msg:"Lỗi 404: chỉ sửa được lượt quét của chính bạn. Lượt quét lúc chưa đăng nhập không sửa được."};
+  if(r.status===400)return {ok:false,msg:"Lỗi 400: máy chủ chưa nhận loại rác này. Hãy chọn loại khác."};
+  return {ok:false,msg:"Máy chủ gặp lỗi (HTTP "+r.status+"). Hãy thử lại sau."};
 }
 
 /* Bước 2: người dùng bấm "Xác nhận đổi" thì mới ghi vào lịch sử */
 async function applyChange(){
   const k=pending;if(!k)return;
   const note=$("fixNote").value.trim();
-  /* Lượt quét trên máy chủ: gửi trước, máy chủ nhận rồi mới đổi trên trang, để trang và máy chủ luôn khớp */
+  let status=null;
   if(onServer()){
     $("confirmYes").disabled=true;
     const res=await sendFeedback(k,note);
     $("confirmYes").disabled=false;
-    if(!res.ok){toast(res.msg);return}
+    if(!res.ok){showFixError(res.msg,res.login);return}
+    status=res.status;
   }
+  hideFixError();
   rec.original=rec.original||rec.label;
   rec.label=k;
-  if(k===rec.original){rec.corrected=false;delete rec.original;delete rec.note}   /* đổi lại đúng dự đoán của AI */
-  else{rec.corrected=true;if(note)rec.note=note;else delete rec.note}
+  if(k===rec.original){rec.corrected=false;delete rec.original;delete rec.note;delete rec.review_status}
+  else{rec.corrected=true;if(note)rec.note=note;else delete rec.note;if(status)rec.review_status=status}
   cancelChange();
   saveToHistory();
   render(true);
   $("fix").open=false;
-  toast("Đã cập nhật: "+CLASSES[k].name);
+  toast(rec.corrected&&status?"Đã gửi, chờ admin duyệt nhãn":"Đã cập nhật: "+CLASSES[k].name);
 }
 
 /* Nút "Tìm điểm thu gom": chưa có dữ liệu bản đồ nên chỉ báo "sắp có".
@@ -564,6 +584,11 @@ async function start(){
     if(!rec.id)rec.id=Date.now().toString(36);
     if(!rec.time)rec.time=Date.now();
     renderPhoto();render(!loaded.saved);setupFixAccess();
+        if(loaded.saved&&onServer()&&getToken()){
+      fetchRecord(rec.id).then(s=>{
+        if(s&&s.corrected&&s.review_status!==rec.review_status){rec.review_status=s.review_status;saveToHistory();render(false)}
+      });
+    }
     if(!loaded.saved){
       saveToHistory();                      /* lưu 1 lần, tránh nhân đôi khi tải lại trang */
       sessionStorage.setItem(SKEY,JSON.stringify(rec));

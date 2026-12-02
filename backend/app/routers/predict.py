@@ -138,5 +138,7 @@ def history(
         if corrected:
             item["corrected"] = True
             item["original"] = r.material_code
+            # Bản ghi sửa trước khi có cột review_status coi như đang chờ duyệt
+            item["review_status"] = r.review_status or "pending"
         items.append(item)
     return items
