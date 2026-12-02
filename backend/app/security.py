@@ -48,8 +48,10 @@ def get_current_user(
     except jwt.PyJWTError:
         raise HTTPException(401, "Token không hợp lệ hoặc hết hạn")
     user = db.get(User, int(payload["sub"]))
-    if user is None or user.status != "active":
-        raise HTTPException(401, "Tài khoản không tồn tại hoặc bị khóa")
+    if user is None:
+        raise HTTPException(401, "Tài khoản không tồn tại")
+    if user.status != "active":
+        raise HTTPException(403, "Tài khoản đã bị khóa")
     return user
 
 

@@ -24,10 +24,10 @@ F8 điểm thưởng, F9 bản đồ, F10 trang quản trị làm sau nếu còn
 | Phần | Trạng thái |
 |---|---|
 | Mô hình nhận diện ảnh (A) | Xong bản đầu: MobileNetV2, 7 lớp, 90,56% trên tập test; suy luận khoảng 5 ms/ảnh trên CPU Intel Core i5-13420H (ONNX Runtime, chỉ tính bước mô hình). Chưa có lớp `tui_ni_long_xop`, cần thêm ảnh để huấn luyện lại. File mô hình `.onnx` không đưa lên Git, nhận từ A. |
-| Giao diện | `home.html` và `history.html` đã nối `/predict`, `/history` (PR #16), tự dùng kết quả mẫu khi backend chưa chạy. Các trang còn lại chưa nối API. |
-| Backend (B) | Xong khung FastAPI, `/health`, SQLite và 6 bảng (PR #13) |
+| Giao diện | `home.html` và `history.html` đã nối `/predict`, `/history` (PR #16), tự dùng kết quả mẫu khi backend chưa chạy. Các trang còn lại đang hoàn thiện nối API. |
+| Backend (B) | Xong khung FastAPI, `/health`, SQLite 6 bảng và bật khóa ngoại (PR #13); hoàn thành F3 `/chat` (RAG với Gemini API) và F4 `/auth` (đăng ký, đăng nhập JWT). |
 | Backend (A, C) | `/predict`, `/history` (PR #14) và `/guide` (PR #17) đã xong, `/predict` trả kèm nhóm và hướng dẫn xử lý. |
-| Tiếp theo | A huấn luyện lại mô hình 8 lớp (thêm `tui_ni_long_xop`). B nạp dữ liệu mẫu và bật khóa ngoại, sau đó làm F4 đăng nhập. |
+| Tiếp theo | A huấn luyện lại mô hình 8 lớp (thêm `tui_ni_long_xop`). Cả nhóm kiểm thử tích hợp toàn bộ giao diện với backend và chuẩn bị deploy. |
 
 ## Nhóm rác
 
@@ -58,7 +58,7 @@ docs/        báo cáo, use case, wireframe, api.md
 
 ## Chạy backend
 
-Yêu cầu Python 3.10 trở lên. Cần đặt file `smart_recycle_model.onnx` (nhận từ A) vào `ai/models/`, cùng chỗ với `labels.json`, nếu không `/predict` sẽ báo lỗi. Chạy trong thư mục `backend`:
+Yêu cầu Python 3.10 trở lên. Cần đặt file `smart_recycle_model.onnx` (nhận từ A) vào `ai/models/`, cùng chỗ với `labels.json`, nếu không `/predict` sẽ báo lỗi. Tạo file `backend/.env` từ `backend/.env.example` và điền `GEMINI_API_KEY` để sử dụng chức năng chatbot. Chạy trong thư mục `backend`:
 
 ```bash
 python -m venv .venv
