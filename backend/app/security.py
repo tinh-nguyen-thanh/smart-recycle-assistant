@@ -66,3 +66,19 @@ def get_optional_user(
     if cred is None:
         return None
     return get_current_user(cred, db)
+
+
+# Admin = tài khoản có email nằm trong biến môi trường ADMIN_EMAILS (cách nhau dấu phẩy).
+# Ví dụ (Windows): set ADMIN_EMAILS=ban@gmail.com   rồi mới chạy uvicorn
+ADMIN_EMAILS = {e.strip().lower() for e in os.getenv("ADMIN_EMAILS", "").split(",") if e.strip()}
+
+
+def is_admin(user: User) -> bool:
+    return user.email.lower() in ADMIN_EMAILS
+
+
+def get_admin_user(user: User = Depends(get_current_user)) -> User:
+    # Chưa đăng nhập: get_current_user đã báo 401. Đăng nhập rồi mà không phải admin: 403
+    if not is_admin(user):
+        raise HTTPException(403, "Chỉ quản trị viên mới dùng được chức năng này")
+    return user

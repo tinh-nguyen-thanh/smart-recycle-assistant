@@ -9,6 +9,8 @@ Nhãn sửa chỉ là đề xuất: người dùng cũng có thể chọn sai. T
 nhóm xem từng ảnh và ghi "co" hoặc "khong" vào cột da_duyet của feedback.csv. Chỉ ảnh có
 da_duyet = co mới được đưa vào tập train. Lượt AI đoán với độ tin cậy cao (mặc định từ 0,9)
 mà vẫn bị sửa được đánh dấu "can_xem_ky" vì dễ là người dùng sửa nhầm hơn.
+Nếu CSDL có cột review_status (admin duyệt trên trang quản trị), cột da_duyet lấy theo đó:
+approved = co, rejected = khong, chờ duyệt = để trống.
 
 Chạy lại script nhiều lần được: kết quả duyệt đã ghi được giữ lại theo id.
     - Lượt đã duyệt, nhãn sửa không đổi: giữ nguyên da_duyet.
@@ -71,8 +73,9 @@ def main():
     con = sqlite3.connect(db)
     cols = {r[1] for r in con.execute("PRAGMA table_info(scan_sessions)")}
     note_col = "note" if "note" in cols else "NULL"
+    review_col = "review_status" if "review_status" in cols else "NULL"
     rows = con.execute(
-        f"SELECT id, material_code, corrected_material, image_path, {note_col}, created_at, confidence "
+        f"SELECT id, material_code, corrected_material, image_path, {note_col}, created_at, confidence, {review_col} "
         "FROM scan_sessions WHERE corrected_material IS NOT NULL AND corrected_material != material_code "
         "ORDER BY confidence DESC, id"
     ).fetchall()
@@ -86,7 +89,7 @@ def main():
     kept, reset = 0, []
     expected = set()
     records = []
-    for sid, pred, true, image, note, created, conf in rows:
+    for sid, pred, true, image, note, created, conf, status in rows:
         pairs[(pred, true)] += 1
         flag = conf is not None and conf >= args.nghi_ngo
         suspect += flag
@@ -100,6 +103,10 @@ def main():
                 kept += 1
             elif old_review:
                 reset.append(sid)
+
+        # Trạng thái duyệt trong CSDL (admin duyệt trên web) là nguồn chính
+        if "review_status" in cols:
+            review = {"approved": "co", "rejected": "khong"}.get(status or "", "")
 
         dest = ""
         src = uploads / image if image else None

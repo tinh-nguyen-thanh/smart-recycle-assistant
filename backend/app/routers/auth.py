@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import User
-from app.security import create_token, get_current_user, hash_password, verify_password
+from app.security import create_token, get_current_user, hash_password, is_admin, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -27,7 +27,7 @@ class LoginIn(BaseModel):
 
 
 def _user_out(user: User) -> dict:
-    return {"id": user.id, "name": user.display_name, "email": user.email}
+    return {"id": user.id, "name": user.display_name, "email": user.email, "is_admin": is_admin(user)}
 
 
 
