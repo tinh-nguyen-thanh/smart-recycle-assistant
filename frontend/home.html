@@ -564,22 +564,26 @@ $("go").addEventListener("click", async () => {
   if (!currentFile) return;
   await ready;   /* bảo đảm bảng tri thức đã nạp xong */
   $("go").disabled = true; $("go").textContent = "Đang phân tích...";
-  let id, label, confidence, demo = false;
+  let resData = null, demo = false;
   try {
     const fd = new FormData(); fd.append("file", currentFile);
     const r = await fetch(API_BASE + "/predict", { method: "POST", body: fd, headers: authHeaders() });
     if (!r.ok) throw new Error("HTTP " + r.status);
-    ({ id, label, confidence } = await r.json());
+    resData = await r.json();
   } catch (err) {
     console.warn("Không gọi được backend, dùng kết quả mẫu:", err);
     const k = Object.keys(CLASSES);
-    label = k[Math.floor(Math.random() * k.length)];
-    confidence = 0.8 + Math.random() * 0.15;
+    const label = k[Math.floor(Math.random() * k.length)];
+    const confidence = 0.8 + Math.random() * 0.15;
+    resData = { label, confidence, is_multi_label: false, engine: "demo", items: [] };
     demo = true;
   }
   const image = await toDataURL(currentFile);
   sessionStorage.setItem("scanResult", JSON.stringify({
-    id, label, confidence, demo, image, time: Date.now()
+    ...resData,
+    demo,
+    image,
+    time: Date.now()
   }));
   location.href = "result.html";
 });
