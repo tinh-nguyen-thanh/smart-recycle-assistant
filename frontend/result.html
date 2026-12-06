@@ -38,12 +38,35 @@ nav.main-nav a.btn-login{background:var(--sun);color:var(--ink);padding:6px 16px
 .layout{display:grid;grid-template-columns:.9fr 1.1fr;gap:24px;margin-top:20px;align-items:start}
 .panel{background:#fff;border-radius:22px;padding:18px;box-shadow:0 4px 12px rgba(0,0,0,.04);border:1px solid #dbe6df}
 
-/* Photo */
+/* Photo + Pin markers */
 .photo{position:relative;border-radius:16px;overflow:hidden;background:#d9e6dd;aspect-ratio:4/3;display:grid;place-items:center}
 .photo img{width:100%;height:100%;object-fit:cover;display:block}
 .photo .empty{color:var(--muted);font-size:14px;text-align:center;padding:20px}
 .photo .empty i{font-size:34px;display:block;margin-bottom:8px}
+.photo-overlay{position:absolute;inset:0;pointer-events:none}
+.pin-box{position:absolute;border:2px dashed color-mix(in srgb,var(--pc) 75%,#fff);border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}
+.pin-box.active{opacity:1;background:color-mix(in srgb,var(--pc) 14%,transparent)}
+.pin-num{position:absolute;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:var(--pc);color:#fff;border:2.5px solid #fff;font:inherit;font-size:13px;font-weight:900;display:grid;place-items:center;cursor:pointer;pointer-events:auto;box-shadow:0 3px 10px rgba(0,0,0,.38);transition:transform .18s,box-shadow .18s;padding:0;z-index:2}
+.pin-num:hover{transform:translate(-50%,-50%) scale(1.15);z-index:4}
+.pin-num.active{transform:translate(-50%,-50%) scale(1.24);box-shadow:0 0 0 4px var(--sun),0 4px 14px rgba(0,0,0,.45);z-index:5}
 .photo-meta{display:flex;justify-content:space-between;gap:10px;margin-top:12px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+
+/* Multi-label box */
+.ml-box{margin-top:16px;padding:14px;border-radius:16px;background:var(--mint);border:1px solid #c9dcd0}
+.ml-box[hidden]{display:none}
+.ml-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-size:13.5px;font-weight:800;color:var(--deep)}
+.ml-engine{font-size:11.5px;font-weight:700;background:#fff;color:var(--deep);padding:3px 10px;border-radius:999px;border:1px solid #c9dcd0}
+.ml-list{display:grid;gap:8px}
+.ml-item{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:2px solid #d3dfd7;border-radius:12px;padding:10px 12px;font:inherit;cursor:pointer;transition:border-color .15s,transform .15s,box-shadow .15s}
+.ml-item:hover{border-color:var(--ic);transform:translateY(-1px)}
+.ml-item.active{border-color:var(--ic);background:color-mix(in srgb,var(--ic) 10%,#fff);box-shadow:0 4px 10px rgba(0,0,0,.05)}
+.ml-left{display:flex;align-items:center;gap:10px;min-width:0}
+.ml-badge-num{width:24px;height:24px;border-radius:50%;background:var(--ic);color:#fff;font-size:12px;font-weight:900;display:grid;place-items:center;flex:none}
+.ml-title{font-weight:800;font-size:14px;color:var(--ink);line-height:1.3}
+.ml-sub{font-size:12px;color:var(--muted)}
+.ml-right{text-align:right;flex:none}
+.ml-tag{display:inline-block;font-size:11.5px;font-weight:800;color:#fff;background:var(--ic);padding:2px 9px;border-radius:999px}
+.ml-pct{display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-top:2px}
 
 /* Result head */
 .rhead{background:var(--c);color:#fff;border-radius:16px;padding:18px;display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap;transition:background .3s}
@@ -109,7 +132,6 @@ nav.main-nav a.btn-login{background:var(--sun);color:var(--ink);padding:6px 16px
 .toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,20px);background:var(--deep);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.3s;z-index:2000}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
-/* Chú thích thùng, xác nhận sửa, nút sắp ra mắt */
 .bins-cap{margin-top:18px;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
 .bins-cap i{color:var(--deep)}
 .bins{pointer-events:none;user-select:none}
@@ -207,7 +229,7 @@ nav.main-nav a.btn-login{background:var(--sun);color:var(--ink);padding:6px 16px
   <h1 class="page-title">Kết quả phân loại</h1>
 
   <div class="layout">
-    <!-- Cột trái: ảnh -->
+    <!-- Cột trái: ảnh + số đánh dấu trên ảnh + danh sách đa nhãn -->
     <div class="panel">
       <div class="photo" id="photo">
         <div class="empty"><i class="fa-regular fa-image"></i>Không có ảnh để hiển thị</div>
@@ -216,6 +238,16 @@ nav.main-nav a.btn-login{background:var(--sun);color:var(--ink);padding:6px 16px
         <span><i class="fa-regular fa-clock"></i> <span id="mTime">--</span></span>
         <span id="mSrc"></span>
       </div>
+
+      <!-- Khung đa nhãn: hiển thị khi ảnh có >= 2 món rác -->
+      <div class="ml-box" id="mlBox" hidden>
+        <div class="ml-head">
+          <span><i class="fa-solid fa-layer-group"></i> <span id="mlCount">Phát hiện nhiều món rác</span></span>
+          <span class="ml-engine" id="mlEngine">Gemini Đa nhãn</span>
+        </div>
+        <div class="ml-list" id="mlList"></div>
+      </div>
+
       <p class="bins-cap"><i class="fa-solid fa-circle-info"></i> Thùng phù hợp với món này. Phần này chỉ để xem, muốn đổi kết quả hãy dùng mục "Kết quả sai?" bên phải.</p>
       <div class="bins" id="bins" aria-label="Thùng phù hợp với món rác này (chỉ hiển thị)" role="img"></div>
     </div>
@@ -225,7 +257,7 @@ nav.main-nav a.btn-login{background:var(--sun);color:var(--ink);padding:6px 16px
       <div class="panel" aria-live="polite">
         <div class="rhead" id="rhead">
           <div>
-            <small>AI nhận diện đây là</small>
+            <small id="rLead">AI nhận diện đây là</small>
             <h2 id="rName">--</h2>
             <span class="gbadge" id="rGroup"><i class="fa-solid fa-trash-can"></i> --</span>
           </div>
@@ -308,7 +340,7 @@ nav.main-nav a.btn-login{background:var(--sun);color:var(--ink);padding:6px 16px
     <div class="f-col">
       <h3 class="f-title">Thông tin đồ án</h3>
       <p class="f-info"><strong>Đồ án 4:</strong> Smart Recycle Assistant</p>
-      <p class="f-info"><strong>Mô hình:</strong> CNN MobileNetV2 / EfficientNet</p>
+      <p class="f-info"><strong>Mô hình:</strong> Gemini Vision &amp; MobileNetV2</p>
       <p class="f-info"><strong>Backend:</strong> FastAPI &amp; SQLite</p>
       <div class="f-social">
         <a href="https://github.com" target="_blank" rel="noopener" aria-label="GitHub Repository"><i class="fa-brands fa-github"></i></a>
@@ -339,7 +371,6 @@ nav.main-nav a.btn-login{background:var(--sun);color:var(--ink);padding:6px 16px
 <script src="chat.js"></script>
 <script src="knowledge.js"></script>
 <script>
-/* Bảng tri thức F2: GROUPS và CLASSES do knowledge.js nạp từ backend (GET /guide) */
 const API_BASE="http://127.0.0.1:8000";
 const LOW_CONF=0.6;
 const HKEY="scanHistory", SKEY="scanResult";
@@ -349,14 +380,12 @@ const $=id=>document.getElementById(id);
 function readHistory(){try{return JSON.parse(localStorage.getItem(HKEY))||[]}catch(e){return[]}}
 function writeHistory(list){
   try{localStorage.setItem(HKEY,JSON.stringify(list.slice(0,50)))}
-  catch(e){ /* đầy bộ nhớ: bỏ ảnh của các mục cũ rồi thử lại */
+  catch(e){
     try{localStorage.setItem(HKEY,JSON.stringify(list.slice(0,50).map((x,i)=>i?{...x,image:""}:x)))}catch(_){}
   }
 }
-/* id do backend cấp (số nguyên). Kết quả mẫu và bản ghi cũ dùng id dạng chữ, không gửi lên máy chủ */
 const isServerId=id=>/^\d+$/.test(String(id));
 
-/* Lấy một lượt quét từ GET /history (mở từ trang Lịch sử trên máy khác) */
 async function fetchRecord(id){
   try{
     const r=await fetch(API_BASE+"/history?limit=200",{headers:authHeaders()});
@@ -385,6 +414,7 @@ async function loadRecord(){
 }
 
 let rec=null;
+let selectedIdx=0;
 
 /* ---------- Dựng giao diện ---------- */
 function buildBins(){
@@ -403,18 +433,137 @@ function buildChoices(){
   $("confirmYes").addEventListener("click",applyChange);
   $("confirmNo").addEventListener("click",cancelChange);
 }
+
+/* Vẽ các vòng tròn đánh số 1, 2, 3... và khung bao trực tiếp trên ảnh */
+function renderPhotoPins(){
+  const overlay=$("photoOverlay");
+  if(!overlay)return;
+  const items=Array.isArray(rec.items)?rec.items:[];
+  if(items.length<=1||rec.corrected){
+    overlay.innerHTML="";
+    return;
+  }
+
+  const nodes=[];
+  items.forEach((it,idx)=>{
+    const box=Array.isArray(it.box_2d)&&it.box_2d.length===4?it.box_2d:null;
+    if(!box)return;
+    const [ymin,xmin,ymax,xmax]=box;
+    const k=normLabel(it.label);
+    const c=CLASSES[k];
+    const g=GROUPS[c.g];
+    const isAct=idx===selectedIdx;
+
+    /* Khung bao mờ (hiện rõ khi bấm chọn món đó) */
+    const frame=document.createElement("div");
+    frame.className="pin-box"+(isAct?" active":"");
+    frame.style.setProperty("--pc",g.color);
+    frame.style.top=(ymin/10)+"%";
+    frame.style.left=(xmin/10)+"%";
+    frame.style.height=((ymax-ymin)/10)+"%";
+    frame.style.width=((xmax-xmin)/10)+"%";
+    nodes.push(frame);
+
+    /* Nút số tròn 1, 2, 3... đặt tại tâm vật thể */
+    const pin=document.createElement("button");
+    pin.type="button";
+    pin.className="pin-num"+(isAct?" active":"");
+    pin.style.setProperty("--pc",g.color);
+    pin.style.top=((ymin+ymax)/20)+"%";
+    pin.style.left=((xmin+xmax)/20)+"%";
+    pin.textContent=String(idx+1);
+    pin.title=`${idx+1}. ${it.ten_vat_the||c.name} (${g.name})`;
+    pin.setAttribute("aria-label",`Chọn món số ${idx+1}: ${it.ten_vat_the||c.name}`);
+    pin.addEventListener("click",e=>{
+      e.stopPropagation();
+      selectedIdx=idx;
+      render(true);
+    });
+    nodes.push(pin);
+  });
+
+  overlay.replaceChildren(...nodes);
+}
+
+/* Hiển thị danh sách đa nhãn ở cột trái khi ảnh có >= 2 vật thể */
+function renderMultiLabelList(){
+  const items=Array.isArray(rec.items)?rec.items:[];
+  const box=$("mlBox");
+  if(items.length<=1){
+    box.hidden=true;
+    return;
+  }
+  box.hidden=false;
+  $("mlCount").textContent=`Phát hiện ${items.length} món rác trong ảnh`;
+  $("mlEngine").textContent=rec.engine==="gemini-multilabel"?"Gemini Đa nhãn":"AI Đa nhãn";
+
+  $("mlList").replaceChildren(...items.map((it,idx)=>{
+    const k=normLabel(it.label);
+    const c=CLASSES[k];
+    const g=GROUPS[c.g];
+    const pct=Math.round(Math.max(0,Math.min(1,Number(it.confidence)||0))*100);
+    const btn=document.createElement("button");
+    btn.type="button";
+    btn.className="ml-item"+(idx===selectedIdx?" active":"");
+    btn.style.setProperty("--ic",g.color);
+
+    const left=document.createElement("div");
+    left.className="ml-left";
+    const badgeNum=document.createElement("span");
+    badgeNum.className="ml-badge-num";
+    badgeNum.textContent=String(idx+1);
+    const info=document.createElement("div");
+    const title=document.createElement("div");
+    title.className="ml-title";
+    title.textContent=it.ten_vat_the||c.name;
+    const sub=document.createElement("div");
+    sub.className="ml-sub";
+    sub.textContent=it.vi_tri?`Vị trí: ${it.vi_tri}`:`Loại: ${c.name}`;
+    info.append(title,sub);
+    left.append(badgeNum,info);
+
+    const right=document.createElement("div");
+    right.className="ml-right";
+    const tag=document.createElement("span");
+    tag.className="ml-tag";
+    tag.textContent=g.name;
+    const pctEl=document.createElement("span");
+    pctEl.className="ml-pct";
+    pctEl.textContent=pct+"%";
+    right.append(tag,pctEl);
+
+    btn.append(left,right);
+    btn.addEventListener("click",()=>{
+      selectedIdx=idx;
+      render(true);
+    });
+    return btn;
+  }));
+}
+
 function render(animate){
-  const key=normLabel(rec.label);
+  const items=Array.isArray(rec.items)?rec.items:[];
+  const hasMulti=items.length>1&&!rec.corrected;
+  if(selectedIdx>=items.length)selectedIdx=0;
+  const activeItem=hasMulti?items[selectedIdx]:null;
+
+  const rawLabel=activeItem?activeItem.label:rec.label;
+  const rawConf=activeItem?activeItem.confidence:rec.confidence;
+  const key=normLabel(rawLabel);
   const c=CLASSES[key],g=GROUPS[c.g];
-  /* Độ tin cậy luôn là số % do mô hình AI trả về, kể cả sau khi người dùng chỉnh lại */
-  const conf=Math.max(0,Math.min(1,Number(rec.confidence)||0));
+  const conf=Math.max(0,Math.min(1,Number(rawConf)||0));
+
   document.documentElement.style.setProperty("--c",g.color);
+  $("rLead").textContent=activeItem
+    ?`Món #${selectedIdx+1}/${items.length}: ${activeItem.ten_vat_the||c.name}`
+    :"AI nhận diện đây là";
   $("rName").textContent=c.name;
   $("rGroup").innerHTML=`<i class="fa-solid ${g.icon}"></i> Nhóm ${g.name}`;
   const pct=Math.round(conf*100);
   $("rConf").textContent=pct+"%";
   $("rMeter").setAttribute("aria-valuenow",pct);
   requestAnimationFrame(()=>{$("rBar").style.width=pct+"%"});
+
   const orig=rec.corrected&&CLASSES[rec.original];
   $("rOrig").hidden=!orig;
   if(orig)$("rOrig").textContent="AI dự đoán: "+CLASSES[rec.original].name+" ("+pct+"%). Bạn đã chỉnh sang loại này.";
@@ -430,7 +579,7 @@ function render(animate){
   $("aFixed").hidden=!rec.corrected;
   $("rNote").hidden=!(rec.corrected&&rec.note);
   $("rNote").textContent=rec.note?' Ghi chú của bạn: "'+rec.note+'"':"";
-    const ST={pending:"Đang chờ admin duyệt. Nhãn của bạn chỉ được dùng để huấn luyện AI sau khi được duyệt.",approved:"Admin đã duyệt nhãn của bạn. Cảm ơn bạn đã đóng góp!",rejected:"Admin không duyệt nhãn này, nên nhãn sẽ không dùng để huấn luyện AI."};
+  const ST={pending:"Đang chờ admin duyệt. Nhãn của bạn chỉ được dùng để huấn luyện AI sau khi được duyệt.",approved:"Admin đã duyệt nhãn của bạn. Cảm ơn bạn đã đóng góp!",rejected:"Admin không duyệt nhãn này, nên nhãn sẽ không dùng để huấn luyện AI."};
   $("rStatus").textContent=(rec.corrected&&ST[rec.review_status])||"";
   $("btnMap").hidden=c.g!=="nguy_hai";
   if(conf<LOW_CONF&&!rec.corrected)$("fix").open=true;
@@ -446,15 +595,21 @@ function render(animate){
   const bin=$("bin-"+c.g);bin.classList.add("open");
   if(animate){void bin.offsetWidth;bin.classList.add("hit")}
 
+  renderPhotoPins();
+  renderMultiLabelList();
+
   const t=new Date(rec.time||Date.now());
   $("mTime").textContent=t.toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})+" - "+t.toLocaleDateString("vi-VN");
-  $("mSrc").textContent=rec.demo?"Kết quả mẫu":"";
+  $("mSrc").textContent=rec.demo?"Kết quả mẫu":(rec.engine==="gemini-multilabel"?"Gemini Vision":"");
   document.title=c.name+" - Smart Recycle Assistant";
 }
 function renderPhoto(){
   if(!rec.image)return;
   const img=new Image();img.alt="Ảnh rác bạn đã chụp";img.src=rec.image;
-  $("photo").replaceChildren(img);
+  const overlay=document.createElement("div");
+  overlay.className="photo-overlay";
+  overlay.id="photoOverlay";
+  $("photo").replaceChildren(img,overlay);
 }
 
 /* ---------- Hành động ---------- */
@@ -468,7 +623,6 @@ function saveToHistory(){
   if(i>=0)list[i]=rec;else list.unshift(rec);
   writeHistory(list);
 }
-/* Bước 1: người dùng chọn loại khác, chưa lưu, chỉ hỏi xác nhận */
 let pending=null;
 function askChange(k){
   if(k===rec.label){cancelChange();return}
@@ -483,10 +637,8 @@ function cancelChange(){
   pending=null;$("confirm").hidden=true;$("fixNote").value="";
   document.querySelectorAll(".choice").forEach(b=>b.classList.remove("pending"));
 }
-/* Lượt quét có trên máy chủ thì phải gửi POST /feedback; kết quả mẫu và bản ghi cũ chỉ lưu trên trình duyệt */
 const onServer=()=>!rec.demo&&isServerId(rec.id);
 
-/* Chỉ người đã đăng nhập mới được sửa nhãn lượt quét trên máy chủ (backend cũng chặn) */
 function setupFixAccess(){
   const locked=onServer()&&!getToken();
   $("fixLogin").hidden=!locked;
@@ -495,7 +647,6 @@ function setupFixAccess(){
   if(locked)cancelChange();
 }
 
-/* Khung báo lỗi cố định trong mục "Kết quả sai?" */
 function showFixError(msg,login){
   const e=$("fixError");
   e.innerHTML='<i class="fa-solid fa-circle-exclamation"></i><div></div>';
@@ -505,7 +656,6 @@ function showFixError(msg,login){
 }
 function hideFixError(){$("fixError").hidden=true}
 
-/* Gửi nhãn đã sửa lên backend (POST /feedback). Trả về {ok, msg, login, status} */
 async function sendFeedback(label,note){
   let r;
   try{
@@ -529,7 +679,6 @@ async function sendFeedback(label,note){
   return {ok:false,msg:"Máy chủ gặp lỗi (HTTP "+r.status+"). Hãy thử lại sau."};
 }
 
-/* Bước 2: người dùng bấm "Xác nhận đổi" thì mới ghi vào lịch sử */
 async function applyChange(){
   const k=pending;if(!k)return;
   const note=$("fixNote").value.trim();
@@ -553,8 +702,6 @@ async function applyChange(){
   toast(rec.corrected&&status?"Đã gửi, chờ admin duyệt nhãn":"Đã cập nhật: "+CLASSES[k].name);
 }
 
-/* Nút "Tìm điểm thu gom": chưa có dữ liệu bản đồ nên chỉ báo "sắp có".
-   Khi map.html xong, đổi MAP_READY = true */
 const MAP_READY=false;
 $("btnMap").addEventListener("click",()=>{
   if(MAP_READY)location.href="map.html";
@@ -573,24 +720,22 @@ async function start(){
   buildBins();buildChoices();
   const loaded=await loadRecord();
   if(!loaded){
-    /* Mở trực tiếp trang này (chưa quét ảnh): dùng dữ liệu mẫu để xem giao diện */
     rec={id:"demo",label:"nhua",confidence:.92,image:"",demo:true,time:Date.now()};
     render(true);
   }else{
     rec=loaded.rec;
-    /* Đổi nhãn kiểu cũ (plastic, metal...) sang nhãn của mô hình (nhua, kim_loai...) */
     rec.label=normLabel(rec.label);
     if(rec.original)rec.original=normLabel(rec.original);
     if(!rec.id)rec.id=Date.now().toString(36);
     if(!rec.time)rec.time=Date.now();
     renderPhoto();render(!loaded.saved);setupFixAccess();
-        if(loaded.saved&&onServer()&&getToken()){
+    if(loaded.saved&&onServer()&&getToken()){
       fetchRecord(rec.id).then(s=>{
         if(s&&s.corrected&&s.review_status!==rec.review_status){rec.review_status=s.review_status;saveToHistory();render(false)}
       });
     }
     if(!loaded.saved){
-      saveToHistory();                      /* lưu 1 lần, tránh nhân đôi khi tải lại trang */
+      saveToHistory();
       sessionStorage.setItem(SKEY,JSON.stringify(rec));
       history.replaceState(null,"","result.html?id="+encodeURIComponent(rec.id));
     }
